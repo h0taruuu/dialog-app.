@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ДИАЛОГ — Система Связи</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --panel: rgba(20, 20, 25, 0.8);
+            --accent: #ff0000;
+            --text: #e2e2e6;
+            --text-dim: #71717a;
+            --star: #ffd700;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            background-image: 
+                radial-gradient(circle at top right, rgba(255, 0, 0, 0.1), transparent),
+                radial-gradient(circle at bottom left, rgba(0, 0, 255, 0.05), transparent);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ========== ВЕРХНЯЯ ПАНЕЛЬ ========== */
+        .header {
+            padding: 15px 25px;
+            background: var(--panel);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            z-index: 100;
+        }
+
+        .logo { font-weight: 800; font-size: 20px; letter-spacing: 1px; }
+        .logo span { color: var(--accent); }
+
+        .user-controls { display: flex; gap: 15px; align-items: center; }
+        .btn-icon {
+            background: rgba(255,255,255,0.05);
+            border: none;
+            color: var(--text);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-icon:hover { background: var(--accent); transform: scale(1.05); }
+
+        /* ========== КОНТЕНТ ========== */
+        .container { flex: 1; display: flex; overflow: hidden; }
+
+        .sidebar {
+            width: 300px;
+            background: rgba(0,0,0,0.3);
+            border-right: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .chat-item {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            background: rgba(255, 0, 0, 0.05);
+            border-left: 4px solid var(--accent);
+        }
+
+        .avatar-circle {
+            width: 45px; height: 45px; border-radius: 50%;
+            background: linear-gradient(45deg, #222, #444);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 18px;
+            background-size: cover; background-position: center;
+        }
+
+        /* ========== ЧАТ ========== */
+        .chat-view { flex: 1; display: flex; flex-direction: column; }
+        #messages {
+            flex: 1; padding: 25px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 15px;
+        }
+
+        .msg-wrap { display: flex; flex-direction: column; max-width: 75%; position: relative; animation: fadeIn 0.3s ease; }
+        .msg-wrap.sent { align-self: flex-end; }
+        .msg-wrap.received { align-self: flex-start; }
+
+        .msg-bubble {
+            padding: 12px 16px;
+            border-radius: 15px;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+        }
+        .sent .msg-bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 2px; }
+        .received .msg-bubble { background: #1e1e22; border-bottom-left-radius: 2px; }
+
+        .reply-preview {
+            font-size: 11px; background: rgba(0,0,0,0.2);
+            padding: 5px 8px; border-radius: 5px; margin-bottom: 4px;
+            border-left: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .msg-info {
+            display: flex; justify-content: flex-end; align-items: center;
+            gap: 5px; font-size: 10px; margin-top: 5px; color: var(--text-dim);
+        }
+        .star { color: var(--star); font-size: 12px; }
+
+        .msg-actions {
+            position: absolute; top: -25px; right: 0;
+            display: none; gap: 8px; background: #27272a;
+            padding: 4px 10px; border-radius: 8px; border: 1px solid #3f3f46;
+        }
+        .msg-wrap:hover .msg-actions { display: flex; }
+        .msg-actions span { cursor: pointer; font-size: 12px; opacity: 0.7; }
+        .msg-actions span:hover { opacity: 1; color: var(--accent); }
+
+        .input-area {
+            padding: 20px 30px; background: var(--panel);
+            display: flex; gap: 15px; align-items: center;
+        }
+        .msg-input {
+            flex: 1; background: #18181b; border: 1px solid #27272a;
+            padding: 12px 20px; border-radius: 25px; color: #fff;
+        }
+
+        /* ========== МОДАЛКИ ========== */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); backdrop-filter: blur(15px);
+            z-index: 1000; display: none; align-items: center; justify-content: center;
+        }
+        .modal-card {
+            background: #18181b; width: 90%; max-width: 500px;
+            padding: 35px; border-radius: 25px; border: 1px solid #27272a;
+        }
+
+        .agreement-text {
+            background: #09090b; padding: 20px; border-radius: 12px;
+            font-size: 13px; color: #a1a1aa; line-height: 1.7;
+            margin: 20px 0; max-height: 300px; overflow-y: auto;
+        }
+
+        /* ========== РЕКЛАМА И УВЕДОМЛЕНИЯ ========== */
+        .ad-box {
+            position: fixed; bottom: 20px; left: 20px;
+            width: 280px; background: #ff0000; color: #fff;
+            padding: 20px; border-radius: 15px; font-weight: bold;
+            display: none; animation: slideIn 0.5s ease; z-index: 500;
+        }
+        .toast {
+            position: fixed; top: 20px; right: 20px;
+            background: #facc15; color: #000; padding: 15px 25px;
+            border-radius: 12px; font-weight: 800; display: none; z-index: 2000;
+        }
+
+        input[type="date"], textarea {
+            width: 100%; background: #09090b; border: 1px solid #27272a;
+            padding: 10px; border-radius: 8px; color: #fff; margin-top: 10px;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } }
+        @keyframes slideIn { from { transform: translateX(-100%); } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo"><span>★</span> ДИАЛОГ</div>
+        <div class="user-controls">
+            <button class="btn-icon" onclick="openProfile()">👤</button>
+            <button class="btn-icon" onclick="logout()">🚪</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="chat-item">
+                <div class="avatar-circle" style="background: var(--accent)">Д</div>
+                <div>
+                    <div style="font-weight: bold;">Диалог (Офиц.)</div>
+                    <div style="font-size: 12px; opacity: 0.6;">Система активна</div>
+                </div>
+            </div>
+        </div>
+        <div class="chat-view">
+            <div id="messages"></div>
+            <div id="replyBar" style="display:none; padding: 10px 30px; background: rgba(255,255,255,0.05); font-size: 12px;">
+                Ответ на: <span id="replyText"></span> <button onclick="cancelReply()" style="float:right; background:none; border:none; color:red; cursor:pointer;">✕</button>
+            </div>
+            <div class="input-area">
+                <input type="text" id="msgInput" class="msg-input" placeholder="Введите сообщение...">
+                <button class="btn-icon" onclick="sendMessage()" style="width: 50px; border-radius: 25px;">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="loginModal" style="display: flex;">
+        <div class="modal-card" style="text-align: center;">
+            <h1 style="margin-bottom: 20px;">ВХОД</h1>
+            <input type="text" id="phoneInput" class="msg-input" placeholder="+7 (___) ___-__-__" style="text-align: center; font-size: 18px;">
+            <button class="msg-input" style="margin-top: 20px; background: var(--accent); border: none; cursor: pointer; font-weight: bold;" onclick="fakeLogin()">ПОДТВЕРДИТЬ</button>
+        </div>
+    </div>
+
+    <div class="modal" id="termsModal">
+        <div class="modal-card">
+            <h2>СОГЛАШЕНИЕ ПОЛЬЗОВАТЕЛЯ</h2>
+            <div class="agreement-text" id="tosContent">
+                ВНИМАНИЕ! Нажимая кнопку, ты продаешь свою личную жизнь в рабство админам "Диалога". Мы будем читать твои переписки, угарать с того, какой ты безграмотный олень, и пересылать твои "секретные" фотки в общую конфу модераторов. Ты обязан любить Родину больше мамы, а если не будешь — твои данные улетят в военкомат. Твой возраст значения не имеет, для штурмового отряда все равны. Мы имеем право менять твои сообщения, удалять твоих друзей и писать от твоего лица всякую хуйню. Если ты согласен, то ты либо дебил, либо наш человек. Добро пожаловать в цифровой ГУЛАГ!
+            </div>
+            <button class="msg-input" style="background: var(--accent); border: none; cursor: pointer; font-weight: bold;" onclick="acceptTOS()">Я СОГЛАСЕН (МНЕ ПОХ*Й)</button>
+        </div>
+    </div>
+
+    <div class="modal" id="profileModal">
+        <div class="modal-card">
+            <h3>ВАШЕ ДОСЬЕ</h3>
+            <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 20px;">
+                <div style="text-align: center;">
+                    <div id="profAv" class="avatar-circle" style="width: 80px; height: 80px; margin: 0 auto; font-size: 30px; cursor: pointer;" onclick="document.getElementById('fileInp').click()">Я</div>
+                    <input type="file" id="fileInp" style="display:none" onchange="uploadAv(this)">
+                </div>
+                <label>Позывной:</label>
+                <input type="text" id="pName" class="msg-input">
+                <label>О себе (для майора):</label>
+                <textarea id="pDesc" rows="3"></textarea>
+                
+                <label>Дата рождения (день мобилизации):</label>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <input type="date" id="pBirth" style="margin-top: 0; flex: 1;">
+                    <button class="msg-input" style="background: #1e1e22; border: 1px solid var(--accent); color: var(--accent); cursor: pointer; width: auto; font-weight: bold; border-radius: 8px; padding: 10px 15px;" onclick="checkAge()">ОТПРАВИТЬ</button>
+                </div>
+
+                <button class="msg-input" style="background: var(--accent); border: none; cursor: pointer;" onclick="saveProfile()">СОХРАНИТЬ</button>
+                <button onclick="document.getElementById('profileModal').style.display='none'" style="background:none; border:none; color:#71717a; cursor:pointer;">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="ad-box" id="adBox"></div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let currentUser = localStorage.getItem('d_user') || 'Новобранец';
+        let userAv = localStorage.getItem('d_av') || null;
+        let msgHistory = JSON.parse(localStorage.getItem('d_msgs') || '[]');
+        let replyId = null;
+        let editId = null;
+
+        const allAds = [
+            "СВО ЖДЕТ ГЕРОЕВ! ЗАПИШИСЬ СЕЙЧАС!",
+            "РОДИНА ЗОВЕТ! ТВОЙ ДОЛГ — ЗАЩИТА!",
+            "СКИДКА 15% НА БЕРЦЫ ПО ПРОМОКОДУ 'ДИАЛОГ'",
+            "ПРОЙДИ ТЕСТ: ГОТОВ ЛИ ТЫ К ШТУРМУ?",
+            "Z-ПАТРИОТИЗМ — ЭТО МОДНО. КУПИ МЕРЧ!",
+            "ДАЖЕ ТВОЙ СОСЕД УЖЕ НА СВО. А ТЫ?",
+            "ВНИМАНИЕ: ЗА ВАМИ ВЫЕХАЛ ЧЕРНЫЙ ВОРОНОК. ШУТКА (НЕТ).",
+            "АКЦИЯ! ПРИВЕДИ ДРУГА В ВОЕНКОМАТ — ПОЛУЧИ БРЕЛОК!",
+            "ГОСУСЛУГИ: ВАМ ПРИШЛО НОВОЕ УВЕДОМЛЕНИЕ. ОТКРЫТЬ?",
+            "НОВЫЙ НАЛОГ НА ВОЗДУХ! ОПЛАТИТЕ ДО КОНЦА МЕСЯЦА.",
+            "ТОВАРИЩ МАЙОР РЕКОМЕНДУЕТ: ГОВОРИТЕ ЧЕТЧЕ В МИКРОФОН.",
+            "СДАЙ ВРАГА НАРОДА АНОНИМНО. ЖМИ СЮДА."
+        ];
+        
+        let availableAds = [...allAds];
+
+        function init() {
+            if (msgHistory.length === 0) {
+                msgHistory.push({id: 1, sender: 'Система', text: 'Добро пожаловать в ДИАЛОГ. Мы уже всё про тебя знаем и про твое местоположение. Веди себя прилично (необязательно).', time: '00:00'});
+            }
+            renderMessages();
+            updateProfileUI();
+            
+            // Запуск циклов
+            setTimeout(() => { showToast("ВНИМАНИЕ: База данных пользователя только что была слита в открытый доступ!"); }, 30000);
+            setInterval(showRandomAd, 60000); // Теперь реклама всплывает раз в 60 секунд
+        }
+
+        function fakeLogin() {
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('termsModal').style.display = 'flex';
+        }
+
+        function acceptTOS() {
+            document.getElementById('termsModal').style.display = 'none';
+            alert("ПОЗДРАВЛЯЮ! Мы только что разослали всем твоим контактам сообщение от твоего лица о том, что ты ярый любитель гей-порно. Приятного общения!");
+            init();
+        }
+
+        function renderMessages() {
+            const box = document.getElementById('messages');
+            box.innerHTML = msgHistory.map(m => `
+                <div class="msg-wrap ${m.sender === currentUser ? 'sent' : 'received'}" data-id="${m.id}">
+                    <div class="msg-actions">
+                        <span onclick="setReply('${m.id}')">Ответ</span>
+                        <span onclick="setEdit('${m.id}')">Изм.</span>
+                        <span onclick="deleteMsg('${m.id}')">Удалить</span>
+                    </div>
+                    ${m.replyTo ? `<div class="reply-preview">↩ ${m.replyTo}</div>` : ''}
+                    <div class="msg-bubble">
+                        <div style="font-size: 10px; font-weight: 800; margin-bottom: 3px;">${m.sender}</div>
+                        ${m.text}
+                        <div class="msg-info">${m.time} ${m.sender === currentUser ? '<span class="star">★</span>' : ''}</div>
+                    </div>
+                </div>
+            `).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('msgInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (editId) {
+                const msg = msgHistory.find(m => m.id == editId);
+                msg.text = text + " (изменено)";
+                editId = null;
+            } else {
+                const newMsg = {
+                    id: Date.now(),
+                    sender: currentUser,
+                    text: text,
+                    time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    replyTo: replyId ? msgHistory.find(m => m.id == replyId).text.substring(0, 20) + "..." : null
+                };
+                msgHistory.push(newMsg);
+            }
+
+            localStorage.setItem('d_msgs', JSON.stringify(msgHistory));
+            input.value = '';
+            cancelReply();
+            renderMessages();
+        }
+
+        function deleteMsg(id) {
+            msgHistory = msgHistory.filter(m => m.id != id);
+            localStorage.setItem('d_msgs', JSON.stringify(msgHistory));
+            renderMessages();
+        }
+
+        function setReply(id) {
+            replyId = id;
+            document.getElementById('replyBar').style.display = 'block';
+            document.getElementById('replyText').innerText = msgHistory.find(m => m.id == id).text;
+        }
+
+        function cancelReply() {
+            replyId = null;
+            document.getElementById('replyBar').style.display = 'none';
+        }
+
+        function setEdit(id) {
+            const msg = msgHistory.find(m => m.id == id);
+            document.getElementById('msgInput').value = msg.text;
+            editId = id;
+        }
+
+        function openProfile() {
+            document.getElementById('pName').value = currentUser;
+            document.getElementById('profileModal').style.display = 'flex';
+        }
+
+        function saveProfile() {
+            currentUser = document.getElementById('pName').value;
+            localStorage.setItem('d_user', currentUser);
+            localStorage.setItem('d_av', userAv);
+            updateProfileUI();
+            document.getElementById('profileModal').style.display = 'none';
+            renderMessages();
+        }
+
+        function uploadAv(input) {
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                userAv = e.target.result;
+                document.getElementById('profAv').style.backgroundImage = `url(${userAv})`;
+                document.getElementById('profAv').innerText = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateProfileUI() {
+            if (userAv) {
+                document.getElementById('profAv').style.backgroundImage = `url(${userAv})`;
+                document.getElementById('profAv').innerText = '';
+            }
+        }
+
+        function checkAge() {
+            const val = document.getElementById('pBirth').value;
+            if (!val) {
+                alert("ОШИБКА: ДАТА НЕ ВВЕДЕНА. УКЛОНЕНИЕ ОТ ОТВЕТА ЗАФИКСИРОВАНО.");
+                return;
+            }
+            alert("ПОЗДРАВЛЯЮ! Твой возраст идеально соответствует возрасту призыва. Данные уже переданы в электронный реестр, повестку ждать не нужно — выдвигайся сам!");
+        }
+
+        function showRandomAd() {
+            if (availableAds.length === 0) {
+                availableAds = [...allAds]; // Обновляем список, когда все фразы показаны
+            }
+            
+            const randomIndex = Math.floor(Math.random() * availableAds.length);
+            const selectedAd = availableAds.splice(randomIndex, 1)[0];
+
+            const ad = document.getElementById('adBox');
+            ad.innerText = selectedAd;
+            ad.style.display = 'block';
+            setTimeout(() => { ad.style.display = 'none'; }, 7000);
+        }
+
+        function showToast(text) {
+            const t = document.getElementById('toast');
+            t.innerText = text;
+            t.style.display = 'block';
+            setTimeout(() => { t.style.display = 'none'; }, 6000);
+        }
+
+        function logout() {
+            localStorage.clear();
+            location.reload();
+        }
+
+        document.getElementById('msgInput').onkeypress = (e) => { if(e.key === 'Enter') sendMessage(); };
+    </script>
+</body>
+</html>
